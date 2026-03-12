@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Ultimate Racing Website</title>
+
+<style>
+
+body{
+margin:0;
+background:#111;
+color:white;
+text-align:center;
+font-family:Arial;
+}
+
+canvas{
+background:#444;
+display:block;
+margin:auto;
+border:3px solid white;
+}
+
+#menu{
+margin-top:100px;
+}
+
+button{
+padding:15px 30px;
+font-size:20px;
+margin:10px;
+}
+
+#score,#highscore{
+font-size:22px;
+margin:10px;
+}
+
+.controls{
+margin-top:10px;
+}
+
+#ad{
+background:#222;
+padding:10px;
+margin:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="menu">
+<h1>🏎 Ultimate Racing Game</h1>
+<button onclick="startGame()">Start Game</button>
+</div>
+
+<div id="gameArea" style="display:none">
+
+<div id="score">Score: 0</div>
+<div id="highscore">High Score: 0</div>
+
+<div id="ad">
+Ad Space (Add Google AdSense later)
+</div>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<div class="controls">
+<button onclick="moveLeft()">⬅</button>
+<button onclick="moveRight()">➡</button>
+<button onclick="pauseGame()">⏸ Pause</button>
+</div>
+
+</div>
+
+<script>
+
+let gameRunning=false;
+
+function startGame(){
+
+document.getElementById("menu").style.display="none";
+document.getElementById("gameArea").style.display="block";
+
+gameRunning=true;
+
+}
+
+function pauseGame(){
+
+gameRunning=!gameRunning;
+
+}
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let score=0;
+let speed=4;
+let roadY=0;
+
+let highScore=localStorage.getItem("highScore") || 0;
+document.getElementById("highscore").innerText="High Score: "+highScore;
+
+const playerCar=new Image();
+playerCar.src="https://i.imgur.com/8YFJvHI.png";
+
+const enemyCars=[
+"https://i.imgur.com/7i1J3zM.png",
+"https://i.imgur.com/8YFJvHI.png"
+];
+
+const coinImg=new Image();
+coinImg.src="https://i.imgur.com/QZ6G7sK.png";
+
+const player={
+x:180,
+y:500,
+width:50,
+height:100
+};
+
+const enemies=[];
+const coins=[];
+
+function spawnEnemy(){
+
+const lane=Math.floor(Math.random()*3);
+
+const img=new Image();
+img.src=enemyCars[Math.floor(Math.random()*enemyCars.length)];
+
+enemies.push({
+x:lane*120+60,
+y:-120,
+width:50,
+height:100,
+speed:speed,
+img:img
+});
+
+}
+
+function spawnCoin(){
+
+const lane=Math.floor(Math.random()*3);
+
+coins.push({
+x:lane*120+70,
+y:-50,
+size:30,
+speed:speed
+});
+
+}
+
+function drawRoad(){
+
+ctx.fillStyle="#333";
+ctx.fillRect(0,0,400,600);
+
+ctx.strokeStyle="white";
+ctx.lineWidth=5;
+
+for(let i=0;i<10;i++){
+
+ctx.beginPath();
+ctx.moveTo(130,roadY+i*80);
+ctx.lineTo(130,roadY+i*80+40);
+ctx.stroke();
+
+ctx.beginPath();
+ctx.moveTo(270,roadY+i*80);
+ctx.lineTo(270,roadY+i*80+40);
+ctx.stroke();
+
+}
+
+roadY+=speed;
+
+if(roadY>80) roadY=0;
+
+}
+
+function drawPlayer(){
+
+ctx.drawImage(playerCar,player.x,player.y,player.width,player.height);
+
+}
+
+function drawEnemies(){
+
+enemies.forEach(e=>{
+ctx.drawImage(e.img,e.x,e.y,e.width,e.height);
+});
+
+}
+
+function drawCoins(){
+
+coins.forEach(c=>{
+ctx.drawImage(coinImg,c.x,c.y,c.size,c.size);
+});
+
+}
+
+function updateEnemies(){
+
+enemies.forEach((e,i)=>{
+
+e.y+=e.speed;
+
+if(
+e.y+e.height>player.y &&
+e.x<player.x+player.width &&
+e.x+e.width>player.x &&
+e.y<player.y+player.height
+){
+
+if(score>highScore){
+
+localStorage.setItem("highScore",score);
+
+}
+
+alert("💥 Crash! Score: "+score);
+
+location.reload();
+
+}
+
+if(e.y>600){
+
+enemies.splice(i,1);
+
+score+=10;
+
+document.getElementById("score").innerText="Score: "+score;
+
+if(score%50===0) speed+=1;
+
+}
+
+});
+
+}
+
+function updateCoins(){
+
+coins.forEach((c,i)=>{
+
+c.y+=c.speed;
+
+if(
+c.y+30>player.y &&
+c.x<player.x+player.width &&
+c.x+30>player.x &&
+c.y<player.y+player.height
+){
+
+coins.splice(i,1);
+
+score+=20;
+
+document.getElementById("score").innerText="Score: "+score;
+
+}
+
+if(c.y>600){
+coins.splice(i,1);
+}
+
+});
+
+}
+
+function gameLoop(){
+
+if(gameRunning){
+
+drawRoad();
+drawPlayer();
+drawEnemies();
+drawCoins();
+
+updateEnemies();
+updateCoins();
+
+}
+
+requestAnimationFrame(gameLoop);
+
+}
+
+document.addEventListener("keydown",e=>{
+
+if(e.key==="ArrowLeft" && player.x>0) player.x-=40;
+
+if(e.key==="ArrowRight" && player.x<350) player.x+=40;
+
+});
+
+function moveLeft(){
+
+if(player.x>0) player.x-=40;
+
+}
+
+function moveRight(){
+
+if(player.x<350) player.x+=40;
+
+}
+
+setInterval(spawnEnemy,1200);
+setInterval(spawnCoin,2000);
+
+gameLoop();
+
+</script>
+
+</body>
+</html>
